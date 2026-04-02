@@ -1,0 +1,7 @@
+include README.md
+include LICENSE
+recursive-include lead_generation_app *.py
+recursive-include lead_generation_app *.json
+recursive-include lead_generation_app *.html
+recursive-include lead_generation_app *.css
+recursive-include lead_generation_app *.js

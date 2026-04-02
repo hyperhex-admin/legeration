@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lead Generation</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f9; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .card { background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; overflow: hidden; }
+        .card-header { background: #f8f9fa; border-bottom: 1px solid #e9ecef; padding: 15px 20px; font-weight: 600; }
+        .card-body { padding: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 500; color: #36414c; }
+        input, textarea, select { width: 100%; padding: 10px; border: 1px solid #d1d8dd; border-radius: 4px; font-size: 14px; }
+        textarea { min-height: 150px; font-family: monospace; resize: vertical; }
+        .btn { display: inline-block; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: 500; }
+        .btn-primary { background: #5e64ff; color: white; }
+        .btn-primary:hover { background: #4b54e6; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-success:hover { background: #218838; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-secondary:hover { background: #5a6268; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; }
+        .status-badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-processing { background: #cce5ff; color: #004085; }
+        .status-completed { background: #d4edda; color: #155724; }
+        .status-failed { background: #f8d7da; color: #721c24; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e9ecef; }
+        th { background: #f8f9fa; font-weight: 600; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center; }
+        .stat-value { font-size: 28px; font-weight: 700; color: #5e64ff; }
+        .stat-label { font-size: 12px; color: #6c757d; margin-top: 5px; }
+        .loading { text-align: center; padding: 40px; color: #6c757d; }
+        .spinner { display: inline-block; width: 30px; height: 30px; border: 3px solid #f3f3f3; border-top: 3px solid #5e64ff; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .help-text { font-size: 12px; color: #6c757d; margin-top: 3px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 style="margin-bottom: 20px; color: #36414c;">Lead Generation</h1>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="total-leads">-</div>
+                <div class="stat-label">Total Leads Generated</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="today-leads">-</div>
+                <div class="stat-label">Today</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="pending-runs">-</div>
+                <div class="stat-label">Pending Runs</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="last-run">-</div>
+                <div class="stat-label">Last Run</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Discover & Generate Leads</div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label for="batch-size">Number of Leads to Discover</label>
+                    <input type="number" id="batch-size" value="10" min="1" max="50">
+                    <div class="help-text">How many companies to search for per run (1-50)</div>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" id="btn-discover" onclick="triggerDiscovery(false)">
+                        🔍 Discover Contacts
+                    </button>
+                    <button class="btn btn-success" id="btn-create" onclick="triggerDiscovery(true)">
+                        ✨ Discover & Create Leads
+                    </button>
+                </div>
+                <div id="progress" style="margin-top: 15px; display: none;">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p id="progress-text">Discovering companies...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Configuration</div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label for="keywords">Search Keywords</label>
+                    <textarea id="keywords" placeholder="One search query per line..."></textarea>
+                    <div class="help-text">DuckDuckGo search queries. One per line.</div>
+                </div>
+                <div class="form-group">
+                    <label for="excluded-domains">Excluded Domains</label>
+                    <textarea id="excluded-domains" placeholder="One domain per line..."></textarea>
+                    <div class="help-text">Domains to exclude from search results.</div>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="validate-emails" checked> Validate Emails (MX check)
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label for="max-daily">Max Leads Per Day</label>
+                    <input type="number" id="max-daily" value="50" min="1" max="500">
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-secondary" onclick="saveConfig()">💾 Save Settings</button>
+                    <button class="btn btn-secondary" onclick="loadConfig()">🔄 Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Recent Runs</div>
+            <div class="card-body">
+                <table id="logs-table">
+                    <thead>
+                        <tr>
+                            <th>Status</th>
+                            <th>Discovered</th>
+                            <th>Processed</th>
+                            <th>Leads Created</th>
+                            <th>Date</th>
+                            <th>By</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logs-body">
+                        <tr><td colspan="6" class="loading">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        frappe.ready(function() {
+            loadConfig();
+            loadLogs();
+            loadStats();
+        });
+
+        function loadConfig() {
+            frappe.call({
+                method: 'lead_generation_app.api.lead_gen.get_config',
+                callback: function(r) {
+                    if (r.message) {
+                        document.getElementById('keywords').value = r.message.keywords || '';
+                        document.getElementById('excluded-domains').value = '';
+                        document.getElementById('validate-emails').checked = r.message.validate_emails !== false;
+                        document.getElementById('max-daily').value = r.message.max_daily_leads || 50;
+                        document.getElementById('batch-size').value = r.message.batch_size || 10;
+                    } else {
+                        document.getElementById('keywords').value = 
+                            'precision engineering limited .co.uk\nCNC machining limited .co.uk\nmetal fabrication limited .co.uk';
+                    }
+                }
+            });
+        }
+
+        function saveConfig() {
+            const config = {
+                keywords: document.getElementById('keywords').value,
+                validate_emails: document.getElementById('validate-emails').checked,
+                max_daily_leads: parseInt(document.getElementById('max-daily').value) || 50,
+                batch_size: parseInt(document.getElementById('batch-size').value) || 10
+            };
+            
+            frappe.call({
+                method: 'lead_generation_app.api.lead_gen.update_config',
+                args: { config_data: config },
+                callback: function(r) {
+                    if (r.message && r.message.success) {
+                        frappe.show_alert('Settings saved successfully', 'green');
+                    } else {
+                        frappe.show_alert('Error saving settings', 'red');
+                    }
+                }
+            });
+        }
+
+        function triggerDiscovery(createLeads) {
+            const batchSize = parseInt(document.getElementById('batch-size').value) || 10;
+            
+            document.getElementById('btn-discover').disabled = true;
+            document.getElementById('btn-create').disabled = true;
+            document.getElementById('progress').style.display = 'block';
+            document.getElementById('progress-text').textContent = createLeads ? 
+                'Discovering and creating leads...' : 'Discovering contacts...';
+            
+            frappe.call({
+                method: 'lead_generation_app.api.lead_gen.trigger_lead_generation',
+                args: {
+                    batch_size: batchSize,
+                    create_leads: createLeads
+                },
+                callback: function(r) {
+                    document.getElementById('btn-discover').disabled = false;
+                    document.getElementById('btn-create').disabled = false;
+                    document.getElementById('progress').style.display = 'none';
+                    
+                    if (r.message && r.message.success) {
+                        const msg = createLeads ? 
+                            `${r.message.leads_created} leads created` : 
+                            `${r.message.valid_contacts} contacts discovered`;
+                        frappe.show_alert(msg, 'green');
+                        loadLogs();
+                        loadStats();
+                    } else {
+                        frappe.show_alert(r.message?.error || 'An error occurred', 'red');
+                    }
+                },
+                error: function() {
+                    document.getElementById('btn-discover').disabled = false;
+                    document.getElementById('btn-create').disabled = false;
+                    document.getElementById('progress').style.display = 'none';
+                    frappe.show_alert('Request failed', 'red');
+                }
+            });
+        }
+
+        function loadLogs() {
+            frappe.call({
+                method: 'lead_generation_app.api.lead_gen.get_lead_generation_logs',
+                args: { limit: 10 },
+                callback: function(r) {
+                    const tbody = document.getElementById('logs-body');
+                    if (r.message && r.message.length > 0) {
+                        tbody.innerHTML = r.message.map(log => `
+                            <tr>
+                                <td><span class="status-badge status-${log.status.toLowerCase()}">${log.status}</span></td>
+                                <td>${log.sites_discovered || 0}</td>
+                                <td>${log.sites_processed || 0}</td>
+                                <td>${log.leads_created || 0}</td>
+                                <td>${formatDate(log.started_at)}</td>
+                                <td>${log.triggered_by || 'System'}</td>
+                            </tr>
+                        `).join('');
+                    } else {
+                        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#6c757d;">No runs yet</td></tr>';
+                    }
+                }
+            });
+        }
+
+        function loadStats() {
+            frappe.call({
+                method: 'frappe.client.get_count',
+                args: { doctype: 'Lead', filters: { source: 'Lead Generation' } },
+                callback: function(r) {
+                    document.getElementById('total-leads').textContent = r.message || 0;
+                }
+            });
+            
+            const today = frappe.datetime.now_date();
+            frappe.call({
+                method: 'frappe.client.get_count',
+                args: { doctype: 'Lead Generation Log', filters: { status: 'Completed' } },
+                callback: function(r) {
+                    document.getElementById('pending-runs').textContent = r.message || 0;
+                }
+            });
+            
+            frappe.call({
+                method: 'lead_generation_app.api.lead_gen.get_lead_generation_logs',
+                args: { limit: 1 },
+                callback: function(r) {
+                    if (r.message && r.message.length > 0) {
+                        document.getElementById('last-run').textContent = formatDate(r.message[0].started_at);
+                    } else {
+                        document.getElementById('last-run').textContent = 'Never';
+                    }
+                }
+            });
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const d = new Date(dateStr);
+            return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }
+    </script>
+</body>
+</html>
