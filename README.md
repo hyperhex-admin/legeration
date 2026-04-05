@@ -25,14 +25,16 @@ python3 master_run.py --limit 10
 │   └── qwen2.5-3b-instruct-q5_k_m.gguf  # Qwen 2.5 GGUF model
 ├── run/
 │   ├── master_run.py           # Main entry point
-│   ├── streaming_pipeline.py  # Real-time processing pipeline
-│   ├── leads_generation.py    # Discovery & scraping
-│   ├── process_leads.py       # Email/phone validation
-│   ├── email_validator.py     # Email validation (MX, disposable, junk)
-│   ├── generate_emails.py     # Email drafting with AI
-│   ├── download_llama.py      # Model download utility
-│   └── requirements.txt       # Dependencies
-└── .venv/                      # Virtual environment
+│   ├── streaming_pipeline.py   # Real-time processing pipeline
+│   ├── leads_generation.py     # Discovery & scraping
+│   ├── process_leads.py        # Email/phone validation
+│   ├── email_validator.py      # Email validation (MX, disposable, junk)
+│   ├── generate_emails.py      # Email drafting with AI
+│   ├── website_to_email.py     # Generate email from single URL
+│   ├── insert_leads.py         # Insert leads to ERPNext
+│   ├── download_llama.py       # Model download utility
+│   └── requirements.txt        # Dependencies
+└── .venv/                       # Virtual environment
 ```
 
 ## Usage
@@ -76,6 +78,47 @@ python3 run/process_leads.py
 # Step 3: Generate email drafts
 python3 run/generate_emails.py
 ```
+
+### Single URL to Email
+
+Generate personalized email from a specific website:
+
+```bash
+python3 run/website_to_email.py https://example.com
+python3 run/website_to_email.py https://example.com --output result.json
+python3 run/website_to_email.py https://example.com --template custom_template.txt
+```
+
+Options:
+- `--template` - Custom email template file
+- `--model` - Path to GGUF model
+- `--output` - Save result to JSON
+
+### ERPNext Integration
+
+Insert processed leads into ERPNext CRM:
+
+```bash
+export ERPNEXT_URL="https://your-site.erpnext.com"
+export ERPNEXT_API_KEY="your-api-key"
+export ERPNEXT_API_SECRET="your-api-secret"
+python3 run/insert_leads.py
+```
+
+Or with session cookie:
+```bash
+export ERPNEXT_URL="https://your-site.erpnext.com"
+export ERPNEXT_SID="your-session-id"
+python3 run/insert_leads.py
+```
+
+Options:
+- `--input` - Input CSV (default: run/output/processed_leads.csv)
+
+What gets inserted:
+- Lead doctype with company name, email, phone
+- Skips duplicates (by email)
+- Draft emails remain in `draft_emails.csv` for manual use
 
 ## Output Files
 
